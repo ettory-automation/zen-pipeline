@@ -10,13 +10,13 @@ O projeto é focado em extrair a performance máxima de processadores AMD Ryzen 
 
 O diretório está organizado de forma modular para facilitar a manutenção e o rollback:
 
-    pipeline.sh: O motor principal. Realiza o check de dependências, detecção dinâmica de hardware via gcc -march=native, configuração de flags de performance (BBR, Preempt, ZRAM) e compilação RPM.
+- pipeline.sh: O motor principal. Realiza o check de dependências, detecção dinâmica de hardware via gcc -march=native, configuração de flags de performance (BBR, Preempt, ZRAM) e compilação RPM.
 
-    check.sh: Auditoria de saúde pós-instalação. Verifica se o BBR está ativo, se o scheduler de rede é o FQ e se o driver amd-pstate e o ZRAM de 12GB foram carregados corretamente.
+- check.sh: Auditoria de saúde pós-instalação. Verifica se o BBR está ativo, se o scheduler de rede é o FQ e se o driver amd-pstate e o ZRAM de 12GB foram carregados corretamente.
 
-    rollback.sh: Script de segurança para reverter as alterações de sysctl, limits e zram-generator para o estado padrão do sistema.
+- rollback.sh: Script de segurança para reverter as alterações de sysctl, limits e zram-generator para o estado padrão do sistema.
 
-    logs/: Diretório centralizado para rastreamento de erros e monitoramento do processo de build.
+- logs/: Diretório centralizado para rastreamento de erros e monitoramento do processo de build.
 
 ## 🚀 Utilização
 

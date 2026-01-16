@@ -27,4 +27,19 @@ sudo systemctl daemon-reload
 sudo sysctl --system > /dev/null 2>&1
 
 echo -e "${GREEN}[DONE] System configurations reverted to default.${CLEAR_COLOR}"
-echo -e "${GREEN}[INFO] Note: The Zen Kernel itself remains installed in /boot.${CLEAR_COLOR}"
+
+echo -e "${RED}[*] Removing Zen Kernel binaries and modules...${CLEAR_COLOR}"
+
+# 1. Remove os pacotes via RPM (se existirem no banco de dados)
+sudo rpm -e $(rpm -qa | grep "kernel-.*zen") 2>/dev/null
+
+# 2. Limpeza Manual (O "Anti-cp"): Remove vmlinuz, initramfs e config que sobraram
+# Usamos o wildcard *zen* para garantir que tudo que o pipeline gerou seja deletado
+sudo rm -fv /boot/*zen*
+sudo rm -rf /lib/modules/*zen*
+
+# 3. Atualiza o GRUB para remover as entradas mortas
+echo -e "${RED}[*] Updating GRUB to remove Zen entries...${CLEAR_COLOR}"
+sudo grub2-mkconfig -o /boot/grub2/grub.cfg
+
+echo -e "${GREEN}[DONE] System configurations and Zen binaries removed.${CLEAR_COLOR}"

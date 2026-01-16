@@ -55,12 +55,14 @@ setup_privileges() {
 
 detect_hardware() {
     echo -e "${CYAN}[*] Analyzing CPU Architecture...${CLEAR_COLOR}"
-    DETECTED_MARCH=$(gcc -march=native -Q --help=target | grep march | awk '{print $2}' | head -n 1)
     
-    export KCFLAGS="-O3 -march=${DETECTED_MARCH:-x86-64-v3} -pipe"
-    export KAFLAGS="-O3 -march=${DETECTED_MARCH:-x86-64-v3}"
+    if [ -z "$DETECTED_MARCH" ]; then
+        echo -e "${YELLOW}[!] Warning: Could not detect native architecture. Falling back to x86-64.${CLEAR_COLOR}"
+    else
+        echo -e "${GREEN}[OK] Target Architecture Detected: $DETECTED_MARCH${CLEAR_COLOR}"
+    fi
     
-    echo -e "${GREEN}[OK] Target Architecture: $DETECTED_MARCH${CLEAR_COLOR}"
+    echo -e "${CYAN}[*] Compiler Flags set to: ${OPTIM_FLAGS}${CLEAR_COLOR}"
 }
 
 install_dependencies() {
@@ -82,9 +84,9 @@ install_dependencies() {
 optimize_and_check() {
     echo -e "${CYAN}[*] Optimizing DNF and checking system health...${CLEAR_COLOR}"
     
-    sudo dnf config-manager setopt installonly_limit=3 \
-                             setopt max_parallel_downloads=10 \
-                             setopt fastestmirror=True
+    sudo dnf config-manager setopt installonly_limit=3
+    sudo dnf config-manager setopt max_parallel_downloads=10
+    sudo dnf config-manager setopt fastestmirror=True
 
     local free_space
     free_space=$(df -BG "$PROJECT_ROOT" | awk 'NR==2 {print $4}' | tr -d 'G')
@@ -211,11 +213,8 @@ EOF'
 build_and_deploy() {
     echo -e "${CYAN}[*] Starting compilation process...${CLEAR_COLOR}"
     mkdir -p "$LOG_DIR"
-    local arch="${DETECTED_MARCH:-znver2}"
+    local arch="${DETECTED_MARCH:-x86-64}"
     
-    echo -e "${YELLOW}[!] Target Optimization: $arch${CLEAR_COLOR}"
-    echo -e "${YELLOW}[!] TIP: Monitor temperatures with 'watch sensors' in another terminal.${CLEAR_COLOR}"
-
     time make -j"$CPU_CORES" binrpm-pkg \
         RPMOPTS="--define='_auto_set_build_flags 0' \
                  --define='_include_minidebuginfo 0' \
@@ -225,18 +224,26 @@ build_and_deploy() {
                  --define='_smp_mflags -j$CPU_CORES'" \
         CC="ccache gcc" \
         HOSTCC="ccache gcc" \
-        KCFLAGS="-O3 -march=$arch -pipe" \
+        KCFLAGS="${OPTIM_FLAGS}" \
         KAFLAGS="-O3 -march=$arch" \
         LDFLAGS="--no-keep-memory" \
         KBUILD_BUILD_VERSION=1 2>&1 | tee "$LOG_DIR/build.log"
 
     echo -e "${CYAN}[*] Installing generated RPM packages...${CLEAR_COLOR}"
-    
     local rpm_dir="./rpmbuild/RPMS/x86_64"
+    
     if ls "$rpm_dir"/kernel-*.rpm >/dev/null 2>&1; then
-        sudo dnf install -y "$rpm_dir"/kernel-*.rpm || sudo dnf reinstall -y "$rpm_dir"/kernel-*.rpm
+        sudo rpm -ivh --force --replacepkgs "$rpm_dir"/kernel-*.rpm || sudo rpm -Uvh --force "$rpm_dir"/kernel-*.rpm
+
+        if [ ! -f "/boot/vmlinuz-$(make kernelrelease)" ]; then
+             echo -e "${YELLOW}[!] RPM failed to copy vmlinuz. Copying manually from build tree...${CLEAR_COLOR}"
+             sudo cp arch/x86/boot/bzImage /boot/vmlinuz-$(make kernelrelease)
+        fi
+
+        local real_kernel_version=$(ls -1 /lib/modules | grep "zen" | sort -V | tail -n 1)
+        sudo depmod -a "$real_kernel_version"
     else
-        echo -e "${RED}[!] FATAL: RPMs not found in $rpm_dir. Check build.log${CLEAR_COLOR}"
+        echo -e "${RED}[!] FATAL: RPMs not found. Check build.log${CLEAR_COLOR}"
         exit 1
     fi
 }

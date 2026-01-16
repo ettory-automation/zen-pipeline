@@ -32,7 +32,7 @@ done
 
 # 3. ZRAM Audit
 echo -e "${CYAN}[*] Auditing ZRAM status...${NC}"
-ZRAM_SIZE=$(zramctl --noheadings --output SIZE | head -n 1 || echo "0")
+ZRAM_SIZE=$(zramctl --noheadings --output DISKSIZE | head -n 1 || echo "0")
 if [[ "$ZRAM_SIZE" == *"12G"* ]] || [[ "$ZRAM_SIZE" == *"11."* ]]; then
     echo -e "${GREEN}[OK] ZRAM is healthy ($ZRAM_SIZE)${NC}"
 else

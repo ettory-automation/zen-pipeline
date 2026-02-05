@@ -1,10 +1,19 @@
 # 🤖 Zen Kernel Automation Pipeline
 
+<br>
+
+<p align="center">
+    <img src='https://raw.githubusercontent.com/ettory-automation/skill-icons/main/icons/Bash-Dark.svg' width='80' />&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+    <img src='https://raw.githubusercontent.com/ettory-automation/skill-icons/main/icons/RedHat-Dark.svg' width='80' />&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+<p>
+
+<br>
+
 Este repositório contém um pipeline de infraestrutura como código (IaC) em Bash projetado para automatizar a compilação, otimização e auditoria do Zen Kernel em sistemas Fedora Linux.
 
 O projeto é focado em extrair a performance máxima de processadores AMD Ryzen (arquitetura Zen) através de otimizações de compilador e ajustes finos no subsistema de rede e memória.
 
----
+<br>
 
 ## 🛠 Componentes do Projeto
 
